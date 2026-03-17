@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Henoc AI Chat v3</title>
+<style>
+/* ======= CSS WhatsApp-style ======= */
+body {
+  font-family: Arial, sans-serif;
+  background-color: #e5ddd5;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+.chat-container {
+  width: 100%;
+  max-width: 400px;
+  height: 90vh;
+  background: #fff;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+.chat-header {
+  background-color: #075e54;
+  color: #fff;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+}
+.chat-header img.logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  margin-right: 10px;
+}
+.chat-messages {
+  flex: 1;
+  padding: 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background-color: #e5ddd5;
+}
+.bubble {
+  max-width: 75%;
+  padding: 10px;
+  border-radius: 15px;
+  word-wrap: break-word;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.user {
+  align-self: flex-end;
+  background-color: #dcf8c6;
+}
+.ai {
+  align-self: flex-start;
+  background-color: #fff;
+}
+.bubble::after {
+  content: '';
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.user::after {
+  border-left: 10px solid #dcf8c6;
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+  right: -10px;
+  top: 10px;
+}
+.ai::after {
+  border-right: 10px solid #fff;
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+  left: -10px;
+  top: 10px;
+}
+.chat-input {
+  display: flex;
+  border-top: 1px solid #ddd;
+}
+.chat-input input {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  outline: none;
+  font-size: 16px;
+}
+.chat-input button {
+  background-color: #075e54;
+  color: #fff;
+  border: none;
+  padding: 0 20px;
+  cursor: pointer;
+}
+.avatar {
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.typing {
+  font-style: italic;
+  color: #555;
+}
+</style>
+</head>
+<body>
+
+<div class="chat-container">
+  <div class="chat-header">
+    <img src="https://i.imgur.com/4AiXzf8.png" class="logo" alt="Henoc AI">
+    <h2>Henoc AI</h2>
+  </div>
+
+  <div id="messages" class="chat-messages"></div>
+
+  <div class="chat-input">
+    <input id="messageInput" type="text" placeholder="Écris ton message..." />
+    <button id="sendBtn">Envoyer</button>
+  </div>
+</div>
+
+<script>
+/* ======= CONFIG ======= */
+const HF_API_KEY = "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";
+const MODEL_URL = "https://api-inference.huggingface.co/models/microsoft/DialoGPT-medium";
+
+/* ======= UI ======= */
+const messagesDiv = document.getElementById("messages");
+
+function addMessage(content, sender, avatar=false) {
+  const bubble = document.createElement("div");
+  bubble.classList.add("bubble", sender);
+  if(avatar){
+    const img = document.createElement("img");
+    img.src = sender === "user" ? "https://i.imgur.com/4AiXzf8.png" : "https://i.imgur.com/0XyPZfT.png";
+    img.classList.add("avatar");
+    bubble.appendChild(img);
+  }
+  const text = document.createElement("span");
+  text.textContent = content;
+  bubble.appendChild(text);
+  messagesDiv.appendChild(bubble);
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+
+/* ======= AI CALL ======= */
+async function getAIResponse(message) {
+  try {
+    const response = await fetch(MODEL_URL, {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + HF_API_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({inputs:`Tu es Henoc Virtuel. Réponds toujours avec humour, clarté et spiritualité. Message: "${message}"`})
+    });
+    const data = await response.json();
+    return data.generated_text || "Henoc réfléchit encore...";
+  } catch (err) {
+    console.log(err);
+    return "Erreur de connexion à l'IA 😅";
+  }
+}
+
+/* ======= CHAT LOGIC ======= */
+async function sendMessageHandler() {
+  const input = document.getElementById("messageInput");
+  const message = input.value.trim();
+  if(!message) return;
+
+  addMessage(message, "user", true);
+  input.value = "";
+
+  const typingBubble = document.createElement("div");
+  typingBubble.classList.add("bubble", "ai");
+  typingBubble.textContent = "Henoc écrit...";
+  messagesDiv.appendChild(typingBubble);
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+  const reply = await getAIResponse(message);
+  typingBubble.textContent = reply;
+}
+
+/* ======= INIT ======= */
+document.getElementById("sendBtn").addEventListener("click", sendMessageHandler);
+document.getElementById("messageInput").addEventListener("keypress", function(e){
+  if(e.key === "Enter") sendMessageHandler();
+});
+</script>
+
+</body>
+</html>
